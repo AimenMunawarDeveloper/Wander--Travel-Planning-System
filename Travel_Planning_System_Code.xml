@@ -1,0 +1,969 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE nta PUBLIC '-//Uppaal Team//DTD Flat System 1.6//EN' 'http://www.it.uu.se/research/group/darts/uppaal/flat-1_6.dtd'>
+<nta>
+	<declaration>// Channels
+chan plan_request, plan_ready, destination_query, destination_response;
+chan transport_request, transport_response, accommodation_request, accommodation_response;
+chan activity_request, activity_response;
+chan emergency_alert, emergency_status;
+chan emergency_notify,emergency_happened;
+chan user_enters;
+chan user_leaves;
+
+clock t_sync;
+clock t_emerg;          // clock used only for the emergency path
+
+const int MIN_PROC   = 1;        // earliest a reply may arrive
+const int MAX_PROC   = 8;        // latest  a reply must arrive
+const int E_DETECT   = 2;        // emergency must be detected quickly
+const int E_HANDLE   = 3;        // emergency status must come back fast</declaration>
+	<template>
+		<name>EmergencyReceiver</name>
+		<location id="id0" x="-170" y="8">
+			<name x="-180" y="-26">Idle</name>
+		</location>
+		<location id="id1" x="-8" y="8">
+			<name x="-18" y="-26">Acknowledged</name>
+			<label kind="invariant" x="17" y="0">t_emerg &lt;= E_HANDLE</label>
+		</location>
+		<init ref="id0"/>
+		<transition id="id2">
+			<source ref="id1"/>
+			<target ref="id0"/>
+			<nail x="-8" y="-85"/>
+			<nail x="-8" y="-85"/>
+			<nail x="-178" y="-85"/>
+			<nail x="-178" y="-85"/>
+		</transition>
+		<transition id="id3">
+			<source ref="id0"/>
+			<target ref="id1"/>
+			<label kind="synchronisation" x="-152" y="-9">emergency_notify?</label>
+		</transition>
+	</template>
+	<template>
+		<name>EmergencyModule</name>
+		<location id="id4" x="-884" y="17">
+			<name x="-894" y="-17">Idle</name>
+		</location>
+		<location id="id5" x="-901" y="-136">
+			<name x="-911" y="-170">Monitor</name>
+		</location>
+		<location id="id6" x="-646" y="-136">
+			<name x="-656" y="-170">Detect</name>
+		</location>
+		<location id="id7" x="-340" y="-136">
+			<name x="-350" y="-170">Notify</name>
+			<label kind="invariant" x="-416" y="-119">t_emerg &lt;= E_HANDLE</label>
+		</location>
+		<location id="id8" x="-119" y="-136">
+			<name x="-129" y="-170">Coordinate</name>
+			<label kind="invariant" x="-102" y="-144">t_emerg &lt;= E_HANDLE</label>
+		</location>
+		<location id="id9" x="-119" y="34">
+			<name x="-93" y="0">StatusBack</name>
+		</location>
+		<init ref="id4"/>
+		<transition id="id10">
+			<source ref="id9"/>
+			<target ref="id5"/>
+		</transition>
+		<transition id="id11">
+			<source ref="id5"/>
+			<target ref="id4"/>
+			<label kind="synchronisation" x="-1130" y="-68">user_leaves?</label>
+			<nail x="-995" y="-144"/>
+			<nail x="-986" y="17"/>
+		</transition>
+		<transition id="id12">
+			<source ref="id8"/>
+			<target ref="id9"/>
+			<label kind="synchronisation" x="-102" y="-59">emergency_status!</label>
+		</transition>
+		<transition id="id13">
+			<source ref="id7"/>
+			<target ref="id8"/>
+		</transition>
+		<transition id="id14">
+			<source ref="id6"/>
+			<target ref="id7"/>
+			<label kind="guard" x="-578" y="-161">t_sync &gt;= MIN_PROC</label>
+			<label kind="synchronisation" x="-578" y="-178">emergency_notify!</label>
+			<label kind="assignment" x="-578" y="-136">t_emerg := 0</label>
+		</transition>
+		<transition id="id15">
+			<source ref="id5"/>
+			<target ref="id6"/>
+			<label kind="guard" x="-833" y="-170">t_sync &lt;= E_DETECT</label>
+			<label kind="synchronisation" x="-833" y="-187">emergency_happened?</label>
+			<label kind="assignment" x="-807" y="-136">t_sync := 0</label>
+		</transition>
+		<transition id="id16">
+			<source ref="id4"/>
+			<target ref="id5"/>
+			<label kind="synchronisation" x="-867" y="-76">user_enters?</label>
+		</transition>
+	</template>
+	<template>
+		<name>ActivityModule</name>
+		<location id="id17" x="-544" y="51">
+			<name x="-554" y="17">Idle</name>
+		</location>
+		<location id="id18" x="-544" y="-178">
+			<name x="-554" y="-212">RequestReceived</name>
+		</location>
+		<location id="id19" x="-314" y="-178">
+			<name x="-324" y="-212">ListActivities</name>
+			<label kind="invariant" x="-324" y="-161">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id20" x="-8" y="-170">
+			<name x="-18" y="-204">SortByInterest</name>
+			<label kind="invariant" x="-18" y="-153">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id21" x="255" y="-170">
+			<name x="245" y="-204">Selection</name>
+			<label kind="invariant" x="245" y="-153">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id22" x="272" y="68">
+			<name x="262" y="34">Confirm</name>
+		</location>
+		<location id="id23" x="-289" y="51">
+			<name x="-299" y="17">Idle2</name>
+		</location>
+		<init ref="id17"/>
+		<transition id="id24">
+			<source ref="id23"/>
+			<target ref="id17"/>
+		</transition>
+		<transition id="id25">
+			<source ref="id22"/>
+			<target ref="id23"/>
+		</transition>
+		<transition id="id26">
+			<source ref="id21"/>
+			<target ref="id22"/>
+			<label kind="guard" x="263" y="-85">t_sync &gt;= MIN_PROC</label>
+			<label kind="synchronisation" x="263" y="-68">activity_response!</label>
+		</transition>
+		<transition id="id27">
+			<source ref="id20"/>
+			<target ref="id21"/>
+		</transition>
+		<transition id="id28">
+			<source ref="id19"/>
+			<target ref="id20"/>
+		</transition>
+		<transition id="id29">
+			<source ref="id18"/>
+			<target ref="id19"/>
+		</transition>
+		<transition id="id30">
+			<source ref="id17"/>
+			<target ref="id18"/>
+			<label kind="synchronisation" x="-544" y="-80">activity_request?</label>
+			<label kind="assignment" x="-544" y="-63">t_sync := 0</label>
+		</transition>
+	</template>
+	<template>
+		<name>AccomodationModule</name>
+		<location id="id31" x="-467" y="0">
+			<name x="-477" y="-34">Idle</name>
+		</location>
+		<location id="id32" x="-459" y="-187">
+			<name x="-469" y="-221">RequestReceived</name>
+		</location>
+		<location id="id33" x="-229" y="-187">
+			<name x="-239" y="-221">SearchHotels</name>
+			<label kind="invariant" x="-239" y="-170">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id34" x="-25" y="-187">
+			<name x="-35" y="-221">MatchCriteria</name>
+			<label kind="invariant" x="-35" y="-170">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id35" x="255" y="-187">
+			<name x="245" y="-221">Book</name>
+			<label kind="invariant" x="245" y="-170">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id36" x="297" y="0">
+			<name x="287" y="-34">Confirm</name>
+		</location>
+		<location id="id37" x="-8" y="-8">
+			<name x="-18" y="-42">Idle2</name>
+		</location>
+		<init ref="id31"/>
+		<transition id="id38">
+			<source ref="id37"/>
+			<target ref="id31"/>
+		</transition>
+		<transition id="id39">
+			<source ref="id36"/>
+			<target ref="id37"/>
+		</transition>
+		<transition id="id40">
+			<source ref="id35"/>
+			<target ref="id36"/>
+			<label kind="guard" x="276" y="-127">t_sync &gt;= MIN_PROC</label>
+			<label kind="synchronisation" x="276" y="-110">accommodation_response!</label>
+		</transition>
+		<transition id="id41">
+			<source ref="id34"/>
+			<target ref="id35"/>
+		</transition>
+		<transition id="id42">
+			<source ref="id33"/>
+			<target ref="id34"/>
+		</transition>
+		<transition id="id43">
+			<source ref="id32"/>
+			<target ref="id33"/>
+		</transition>
+		<transition id="id44">
+			<source ref="id31"/>
+			<target ref="id32"/>
+			<label kind="synchronisation" x="-463" y="-110">accommodation_request?</label>
+			<label kind="assignment" x="-463" y="-93">t_sync := 0</label>
+		</transition>
+	</template>
+	<template>
+		<name>TransportModule</name>
+		<location id="id45" x="-1258" y="-153">
+			<name x="-1268" y="-187">Idle</name>
+		</location>
+		<location id="id46" x="-1258" y="-331">
+			<name x="-1268" y="-365">RequestReceived</name>
+		</location>
+		<location id="id47" x="-1011" y="-331">
+			<name x="-1021" y="-365">SearchOptions</name>
+			<label kind="invariant" x="-1021" y="-314">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id48" x="-705" y="-348">
+			<name x="-715" y="-382">BudgetMatch</name>
+			<label kind="invariant" x="-715" y="-331">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id49" x="-408" y="-348">
+			<name x="-418" y="-382">Book</name>
+			<label kind="invariant" x="-418" y="-331">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id50" x="-391" y="-170">
+			<name x="-401" y="-204">Confirm</name>
+		</location>
+		<location id="id51" x="-705" y="-161">
+			<name x="-715" y="-195">Idle2</name>
+		</location>
+		<init ref="id45"/>
+		<transition id="id52">
+			<source ref="id51"/>
+			<target ref="id45"/>
+		</transition>
+		<transition id="id53">
+			<source ref="id50"/>
+			<target ref="id51"/>
+		</transition>
+		<transition id="id54">
+			<source ref="id49"/>
+			<target ref="id50"/>
+			<label kind="guard" x="-399" y="-293">t_sync &gt;= MIN_PROC</label>
+			<label kind="synchronisation" x="-399" y="-276">transport_response!</label>
+		</transition>
+		<transition id="id55">
+			<source ref="id48"/>
+			<target ref="id49"/>
+		</transition>
+		<transition id="id56">
+			<source ref="id47"/>
+			<target ref="id48"/>
+		</transition>
+		<transition id="id57">
+			<source ref="id46"/>
+			<target ref="id47"/>
+		</transition>
+		<transition id="id58">
+			<source ref="id45"/>
+			<target ref="id46"/>
+			<label kind="synchronisation" x="-1258" y="-259">transport_request?</label>
+			<label kind="assignment" x="-1258" y="-242">t_sync := 0</label>
+		</transition>
+	</template>
+	<template>
+		<name>DestinationModule</name>
+		<location id="id59" x="-408" y="-8">
+			<name x="-418" y="-42">Idle</name>
+		</location>
+		<location id="id60" x="-280" y="-127">
+			<name x="-290" y="-161">ReceiveQuery</name>
+		</location>
+		<location id="id61" x="-34" y="-153">
+			<name x="-44" y="-187">CheckAvailability</name>
+			<label kind="invariant" x="-44" y="-136">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id62" x="280" y="-144">
+			<name x="270" y="-178">Validate</name>
+			<label kind="invariant" x="306" y="-161">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id63" x="399" y="-8">
+			<name x="389" y="-42">AlertCheck</name>
+		</location>
+		<location id="id64" x="297" y="136">
+			<name x="246" y="153">ResponseReady</name>
+		</location>
+		<location id="id65" x="8" y="136">
+			<name x="-2" y="102">Idle2</name>
+		</location>
+		<location id="id66" x="-238" y="136">
+			<name x="-248" y="102">Idle3</name>
+		</location>
+		<location id="id67" x="467" y="68">
+			<name x="457" y="34">AlertCheckConfirmed</name>
+		</location>
+		<init ref="id59"/>
+		<transition id="id68">
+			<source ref="id63"/>
+			<target ref="id64"/>
+		</transition>
+		<transition id="id69">
+			<source ref="id67"/>
+			<target ref="id64"/>
+			<label kind="synchronisation" x="374" y="119">emergency_status?</label>
+			<label kind="assignment" x="399" y="102">t_emerg := 0</label>
+		</transition>
+		<transition id="id70">
+			<source ref="id63"/>
+			<target ref="id67"/>
+			<label kind="guard" x="442" y="0">t_sync &gt;= MIN_PROC</label>
+			<label kind="synchronisation" x="416" y="-17">emergency_happened!</label>
+			<label kind="assignment" x="459" y="17">t_sync := 0</label>
+		</transition>
+		<transition id="id71">
+			<source ref="id66"/>
+			<target ref="id59"/>
+		</transition>
+		<transition id="id72">
+			<source ref="id65"/>
+			<target ref="id66"/>
+		</transition>
+		<transition id="id73">
+			<source ref="id64"/>
+			<target ref="id65"/>
+			<label kind="guard" x="68" y="93">t_sync &gt;= MIN_PROC</label>
+			<label kind="synchronisation" x="59" y="110">destination_response!</label>
+		</transition>
+		<transition id="id74">
+			<source ref="id62"/>
+			<target ref="id63"/>
+		</transition>
+		<transition id="id75">
+			<source ref="id61"/>
+			<target ref="id62"/>
+		</transition>
+		<transition id="id76">
+			<source ref="id60"/>
+			<target ref="id61"/>
+			<label kind="assignment" x="-212" y="-136">t_sync := 0</label>
+		</transition>
+		<transition id="id77">
+			<source ref="id59"/>
+			<target ref="id60"/>
+			<label kind="synchronisation" x="-424" y="-93">destination_query?</label>
+		</transition>
+	</template>
+	<template>
+		<name x="5" y="5">RecommendationModule</name>
+		<location id="id78" x="-442" y="-510">
+			<name x="-476" y="-552">WaitDest</name>
+			<label kind="invariant" x="-510" y="-493">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id79" x="-1130" y="-246">
+			<name x="-1156" y="-280">Idle</name>
+		</location>
+		<location id="id80" x="-748" y="-510">
+			<name x="-758" y="-544">QueryDestination</name>
+		</location>
+		<location id="id81" x="-918" y="-510">
+			<name x="-928" y="-544">ProcessPrefs</name>
+		</location>
+		<location id="id82" x="-1130" y="-510">
+			<name x="-1138" y="-544">ReceiveRequest</name>
+		</location>
+		<location id="id83" x="-425" y="-246">
+			<name x="-435" y="-280">PlanReady</name>
+			<label kind="invariant" x="-435" y="-229">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id84" x="-603" y="-246">
+			<name x="-613" y="-280">WaitConfirm</name>
+		</location>
+		<location id="id85" x="-799" y="-246">
+			<name x="-809" y="-280">Log</name>
+		</location>
+		<location id="id86" x="-977" y="-246">
+			<name x="-987" y="-280">Idle2</name>
+		</location>
+		<location id="id87" x="-246" y="-518">
+			<name x="-256" y="-552">SendAccomQuery</name>
+		</location>
+		<location id="id88" x="-85" y="-527">
+			<name x="-95" y="-561">WaitAccom</name>
+			<label kind="invariant" x="-68" y="-535">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id89" x="-85" y="-425">
+			<name x="-95" y="-459">SendTransQuery</name>
+		</location>
+		<location id="id90" x="-85" y="-357">
+			<name x="-95" y="-391">WaitTrans</name>
+			<label kind="invariant" x="-68" y="-365">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id91" x="-85" y="-272">
+			<name x="-76" y="-289">SendActiQuery</name>
+		</location>
+		<location id="id92" x="-85" y="-204">
+			<name x="-95" y="-238">WaitActi</name>
+			<label kind="invariant" x="-95" y="-187">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<init ref="id79"/>
+		<transition id="id93">
+			<source ref="id92"/>
+			<target ref="id83"/>
+			<label kind="guard" x="-306" y="-246">t_sync &gt;= MIN_PROC</label>
+			<label kind="synchronisation" x="-348" y="-212">activity_response?</label>
+			<label kind="assignment" x="-365" y="-229">t_sync := 0</label>
+		</transition>
+		<transition id="id94">
+			<source ref="id91"/>
+			<target ref="id92"/>
+			<label kind="synchronisation" x="-255" y="-263">activity_request!</label>
+		</transition>
+		<transition id="id95">
+			<source ref="id90"/>
+			<target ref="id91"/>
+			<label kind="guard" x="-85" y="-331">t_sync &gt;= MIN_PROC</label>
+			<label kind="synchronisation" x="-272" y="-348">transport_response?</label>
+			<label kind="assignment" x="-85" y="-314">t_sync := 0</label>
+		</transition>
+		<transition id="id96">
+			<source ref="id89"/>
+			<target ref="id90"/>
+			<label kind="synchronisation" x="-263" y="-408">transport_request!</label>
+		</transition>
+		<transition id="id97">
+			<source ref="id87"/>
+			<target ref="id88"/>
+			<label kind="synchronisation" x="-238" y="-578">accommodation_request!</label>
+		</transition>
+		<transition id="id98">
+			<source ref="id88"/>
+			<target ref="id89"/>
+			<label kind="guard" x="-85" y="-493">t_sync &gt;= MIN_PROC</label>
+			<label kind="synchronisation" x="-289" y="-476">accommodation_response?</label>
+			<label kind="assignment" x="-85" y="-476">t_sync := 0</label>
+		</transition>
+		<transition id="id99">
+			<source ref="id78"/>
+			<target ref="id87"/>
+			<label kind="guard" x="-425" y="-535">t_sync &gt;= MIN_PROC</label>
+			<label kind="synchronisation" x="-433" y="-569">destination_response?</label>
+			<label kind="assignment" x="-424" y="-514">t_sync := 0</label>
+		</transition>
+		<transition id="id100">
+			<source ref="id86"/>
+			<target ref="id79"/>
+		</transition>
+		<transition id="id101">
+			<source ref="id85"/>
+			<target ref="id86"/>
+		</transition>
+		<transition id="id102">
+			<source ref="id84"/>
+			<target ref="id85"/>
+		</transition>
+		<transition id="id103">
+			<source ref="id83"/>
+			<target ref="id84"/>
+			<label kind="synchronisation" x="-585" y="-267">plan_ready!</label>
+		</transition>
+		<transition id="id104">
+			<source ref="id80"/>
+			<target ref="id78"/>
+		</transition>
+		<transition id="id105">
+			<source ref="id81"/>
+			<target ref="id80"/>
+			<label kind="synchronisation" x="-900" y="-527">destination_query!</label>
+			<label kind="assignment" x="-884" y="-501">t_sync := 0</label>
+		</transition>
+		<transition id="id106">
+			<source ref="id82"/>
+			<target ref="id81"/>
+		</transition>
+		<transition id="id107">
+			<source ref="id79"/>
+			<target ref="id82"/>
+			<label kind="synchronisation" x="-1130" y="-395">plan_request?</label>
+		</transition>
+	</template>
+	<template>
+		<name>UserModule</name>
+		<location id="id108" x="-1241" y="-629">
+			<name x="-1267" y="-663">Idle</name>
+		</location>
+		<location id="id109" x="-943" y="-637">
+			<name x="-953" y="-671">Registering</name>
+		</location>
+		<location id="id110" x="-603" y="-646">
+			<name x="-613" y="-680">LoggingIn</name>
+		</location>
+		<location id="id111" x="-272" y="-646">
+			<name x="-282" y="-680">SetPreferences</name>
+		</location>
+		<location id="id112" x="-952" y="-357">
+			<name x="-962" y="-391">ViewTrips</name>
+		</location>
+		<location id="id113" x="-1241" y="-357">
+			<name x="-1251" y="-391">EditData</name>
+		</location>
+		<location id="id114" x="-255" y="-365">
+			<name x="-265" y="-399">RequestTrip</name>
+		</location>
+		<location id="id115" x="-553" y="-366">
+			<name x="-563" y="-400">WaitForPlan</name>
+			<label kind="invariant" x="-563" y="-349">t_sync &lt;= MAX_PROC</label>
+		</location>
+		<location id="id116" x="-757" y="-357">
+			<name x="-767" y="-391">ConfirmTrip</name>
+		</location>
+		<location id="id117" x="-1241" y="-493">
+			<name x="-1251" y="-527">LoggedOut</name>
+		</location>
+		<init ref="id108"/>
+		<transition id="id118">
+			<source ref="id117"/>
+			<target ref="id108"/>
+			<label kind="synchronisation" x="-1232" y="-578">user_leaves!</label>
+		</transition>
+		<transition id="id119">
+			<source ref="id113"/>
+			<target ref="id117"/>
+		</transition>
+		<transition id="id120">
+			<source ref="id112"/>
+			<target ref="id113"/>
+		</transition>
+		<transition id="id121">
+			<source ref="id116"/>
+			<target ref="id112"/>
+		</transition>
+		<transition id="id122">
+			<source ref="id115"/>
+			<target ref="id116"/>
+			<label kind="synchronisation" x="-697" y="-357">plan_ready?</label>
+		</transition>
+		<transition id="id123">
+			<source ref="id114"/>
+			<target ref="id115"/>
+			<label kind="assignment" x="-450" y="-391">t_sync := 0</label>
+		</transition>
+		<transition id="id124">
+			<source ref="id111"/>
+			<target ref="id114"/>
+			<label kind="synchronisation" x="-263" y="-522">plan_request!</label>
+		</transition>
+		<transition id="id125">
+			<source ref="id110"/>
+			<target ref="id111"/>
+		</transition>
+		<transition id="id126">
+			<source ref="id109"/>
+			<target ref="id110"/>
+		</transition>
+		<transition id="id127">
+			<source ref="id108"/>
+			<target ref="id109"/>
+			<label kind="synchronisation" x="-1096" y="-663">user_enters!</label>
+		</transition>
+	</template>
+	<system>// ----------  SYSTEM DECLARATIONS ----------
+user   = UserModule();           // create a process instance called “user”
+engine = RecommendationModule(); //        …and one called “engine”
+destination=DestinationModule();
+accomodation=AccomodationModule();
+transport=TransportModule();
+activity=ActivityModule();
+emergency=EmergencyModule();
+emergencyReceiver=EmergencyReceiver();
+
+system user, engine,destination,emergency,emergencyReceiver,accomodation,transport,activity;             // run them in parallel
+</system>
+	<queries>
+		<option key="--diagnostic" value="1"/>
+		<query>
+			<formula>A[] not deadlock</formula>
+			<comment>Classification:
+Invariance
+Description:
+No reachable deadlock exists.</comment>
+			<option key="--diagnostic" value="0"/>
+			<result outcome="success" type="quality" timestamp="2025-05-14 00:03:01 +0500">
+				<option key="--diagnostic" value="0"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (emergency.Notify imply t_emerg &lt;= E_HANDLE)
+</formula>
+			<comment>Classification:
+Invariance
+Description:
+Emergency notify must complete within its time budget.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 00:04:27 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (emergencyReceiver.Acknowledged imply t_emerg &lt;= E_HANDLE)</formula>
+			<comment>Classification:
+Invariance
+Description:
+Emergency acknowledgement must happen within the allowed time.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 00:05:27 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] ( (engine.WaitDest   imply t_sync &lt;= MAX_PROC) &amp;&amp;
+      (engine.WaitAccom  imply t_sync &lt;= MAX_PROC) &amp;&amp;
+      (engine.WaitTrans  imply t_sync &lt;= MAX_PROC) &amp;&amp;
+      (engine.WaitActi   imply t_sync &lt;= MAX_PROC) )
+</formula>
+			<comment>Classification:
+Invariance
+Description:
+No submodule should exceed the maximum allowed processing time.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 00:05:59 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (emergency.Coordinate imply t_emerg &lt;= E_HANDLE) &amp;&amp; (emergencyReceiver.Acknowledged imply t_emerg &lt;= E_HANDLE)</formula>
+			<comment>Classification:
+Invariance
+Description:
+Emergency coordination and acknowledgement must complete within SLA.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 00:06:09 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (emergency.Notify imply t_emerg &lt;= E_HANDLE)</formula>
+			<comment>Classification:
+Invariance
+Description:
+Notify should not exceed the time constraint.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 00:10:13 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] not (engine.PlanReady and (engine.WaitDest or engine.WaitAccom or engine.WaitTrans or engine.WaitActi))</formula>
+			<comment>Classification:
+Safety
+Description:
+PlanReady cannot occur if any module is still pending.
+
+</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 09:31:14 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] not (emergency.Notify and t_emerg &gt; E_HANDLE)</formula>
+			<comment>Classification:
+Safety
+Description:
+Notification must be within time.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 09:31:28 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] not (emergencyReceiver.Acknowledged and t_emerg &gt; E_HANDLE)</formula>
+			<comment>Classification:
+Safety
+Description:
+Acknowledgement must be within time.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 09:31:45 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] not (user.WaitForPlan and t_sync &gt; MAX_PROC)</formula>
+			<comment>Classification:
+Safety
+Description:
+User should not wait for a plan longer than allowed.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 09:32:36 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] not (engine.WaitDest and t_sync &gt; MAX_PROC)</formula>
+			<comment>Classification:
+Safety
+Description:
+Destination module must respect time bounds.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 09:35:12 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] not (engine.WaitAccom and t_sync &gt; MAX_PROC)</formula>
+			<comment>Classification:
+Safety
+Description:
+Accommodation module must respect time bounds.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 09:35:40 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] not (engine.WaitTrans and t_sync &gt; MAX_PROC)</formula>
+			<comment>Classification:
+Safety
+Description:
+Transport module must respect time bounds.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 09:35:45 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] not (engine.WaitActi and t_sync &gt; MAX_PROC)</formula>
+			<comment>Classification:
+Safety
+Description:
+Activity module must respect time bounds.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 09:35:55 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (engine.PlanReady imply 
+    !engine.WaitDest and 
+    !engine.WaitAccom and 
+    !engine.WaitTrans and 
+    !engine.WaitActi)</formula>
+			<comment>Classification:
+Liveness
+Description:
+PlanReady is only reached after all module replies.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 09:52:47 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (engine.WaitConfirm imply 
+     !engine.WaitDest and 
+     !engine.WaitAccom and 
+     !engine.WaitTrans and 
+     !engine.WaitActi)</formula>
+			<comment>Classification:
+Liveness
+Description:
+WaitConfirm is only reached after all module replies.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 09:55:26 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (engine.SendAccomQuery imply !engine.WaitDest)</formula>
+			<comment>Classification:
+Response (Leads-to)
+Description:
+Accommodation query is sent only after destination response.
+
+</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 09:55:38 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (engine.SendTransQuery imply !engine.WaitAccom)
+</formula>
+			<comment>Classification:
+Response (Leads-to)
+Description:
+Transport query is sent only after accommodation response.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 09:55:48 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (engine.SendActiQuery imply !engine.WaitTrans)</formula>
+			<comment>Classification:
+Response (Leads-to)
+Description:
+Activity query is sent only after transport response.
+
+</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 09:56:04 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (engine.PlanReady imply !engine.WaitActi)
+</formula>
+			<comment>Classification:
+Response (Leads-to)
+Description:
+PlanReady is reached only after activity response.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 10:01:19 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] not (
+  user.Idle and
+  engine.Idle2 and
+  destination.Idle3 and
+  accomodation.Idle2 and
+  transport.Idle2 and
+  activity.Idle2 and
+  emergency.Monitor and
+  emergencyReceiver.Idle
+)
+</formula>
+			<comment>Classification:
+Invariance (Deadlock Constraint)
+Description:
+System must not remain fully idle (init or deadlock constraint).
+
+</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-14 10:02:06 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (user.WaitForPlan imply t_sync &lt;= MAX_PROC)</formula>
+			<comment>Classification:
+Invariance
+Description:
+The user must receive the plan within the maximum time.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-16 00:35:03 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A&lt;&gt; (user.RequestTrip imply user.WaitForPlan)
+</formula>
+			<comment>Classification:
+Liveness
+Description:
+If the user requests a trip, they will enter the waiting state for the plan.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-16 00:50:12 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A&lt;&gt; (user.WaitForPlan imply engine.PlanReady)
+</formula>
+			<comment>Classification:
+Liveness
+Description:
+If the user is waiting for a plan, the engine will eventually prepare it.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-16 00:50:42 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A&lt;&gt; (engine.PlanReady imply user.ConfirmTrip)
+</formula>
+			<comment>Classification:
+Liveness
+Description:
+If the plan is ready, the user will eventually confirm the trip.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-16 00:50:53 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A&lt;&gt; (engine.QueryDestination imply destination.ResponseReady)
+</formula>
+			<comment>Classification:
+Liveness
+Description:
+If the engine sends a destination query, a response will eventually be ready.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-16 00:51:11 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A&lt;&gt; (engine.SendAccomQuery imply engine.WaitAccom)
+</formula>
+			<comment>Classification:
+Liveness
+Description:
+If accommodation query is sent, the engine will enter the wait state for it.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-16 00:51:22 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A&lt;&gt; (engine.SendTransQuery imply engine.WaitTrans)
+</formula>
+			<comment>Classification:
+Liveness
+Description:
+If transport is queried, the engine will enter its wait state.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-16 00:51:36 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A&lt;&gt; (engine.SendActiQuery imply engine.WaitActi)
+</formula>
+			<comment>Classification:
+Liveness
+Description:
+Activity query leads to wait for activity.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-16 00:51:48 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A&lt;&gt; (emergency.Notify imply emergencyReceiver.Acknowledged)
+</formula>
+			<comment>Classification:
+Liveness
+Description:
+If an emergency is notified, the receiver will acknowledge.</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-16 00:52:08 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A&lt;&gt; (destination.ResponseReady imply destination.Idle3)
+</formula>
+			<comment>Classification:
+Liveness
+Description:
+Once the destination module is done, it goes back to idle.
+
+</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-16 00:52:20 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula>A&lt;&gt; (engine.PlanReady imply engine.Log)
+</formula>
+			<comment>Classification:
+Liveness
+Description:
+When planning is done, the system logs the result.
+
+</comment>
+			<result outcome="success" type="quality" timestamp="2025-05-16 00:52:28 +0500">
+				<option key="--diagnostic" value="1"/>
+			</result>
+		</query>
+		<query>
+			<formula/>
+			<comment/>
+		</query>
+	</queries>
+</nta>
